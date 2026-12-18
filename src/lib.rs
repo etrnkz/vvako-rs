@@ -358,6 +358,107 @@ impl VvakoClient {
         )
         .await
     }
+
+    pub async fn get_push_pushes(&self, id: &str) -> Result<Value, VvakoError> {
+        self.request(
+            reqwest::Method::GET,
+            "/push/getPushes",
+            Some(&[("id", id)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn get_email_stock(&self, app_name: &str, email_type: &str) -> Result<Value, VvakoError> {
+        self.request(
+            reqwest::Method::GET,
+            "/email/getStock",
+            Some(&[("appName", app_name), ("type", email_type)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn get_email_price(&self, app_name: &str, email_type: &str) -> Result<Value, VvakoError> {
+        self.request(
+            reqwest::Method::GET,
+            "/email/getPrice",
+            Some(&[("appName", app_name), ("type", email_type)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn registrar_start(
+        &self,
+        provider: &str,
+        session_id: &str,
+        app_name: &str,
+        app_version_code: &str,
+    ) -> Result<Value, VvakoError> {
+        let path = format!("/{}/registrar/start", provider);
+        self.request(
+            reqwest::Method::GET,
+            &path,
+            Some(&[
+                ("registrarSessionId", session_id),
+                ("appName", app_name),
+                ("appVersionCode", app_version_code),
+            ]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn registrar_get_binding(
+        &self,
+        provider: &str,
+        session_id: &str,
+    ) -> Result<Value, VvakoError> {
+        let path = format!("/{}/registrar/getBinding", provider);
+        self.request(
+            reqwest::Method::GET,
+            &path,
+            Some(&[("registrarSessionId", session_id)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn get_app_params(&self, provider: &str, app: &str) -> Result<Value, VvakoError> {
+        let path = format!("/{}/appParams", provider);
+        self.request(
+            reqwest::Method::GET,
+            &path,
+            Some(&[("app", app)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn get_supported_apps(&self) -> Result<Value, VvakoError> {
+        self.request(
+            reqwest::Method::GET,
+            "/api/catalog/apps",
+            None,
+            None,
+            None,
+            true,
+        )
+        .await
+    }
 }
 
 #[cfg(test)]
