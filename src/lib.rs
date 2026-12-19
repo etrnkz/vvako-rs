@@ -24,9 +24,31 @@ pub enum VvakoError {
 pub struct IntegrityRequest {
     pub app_name: String,
     pub nonce: String,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_hash: Option<String>,
     pub app_version_code: u64,
     #[serde(skip_serializing_if = "Option::is_none")]
     pub app_device: Option<String>,
+    #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
+    pub token_type: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub android_sdk: Option<u32>,
+    #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
+    pub reference: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub web_hook: Option<String>,
+}
+
+#[derive(Debug, Clone, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ProviderIntegrityRequest {
+    pub registrar_session_id: String,
+    pub app_name: String,
+    pub app_version_code: u64,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub nonce: Option<String>,
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub request_hash: Option<String>,
     #[serde(rename = "type", skip_serializing_if = "Option::is_none")]
     pub token_type: Option<String>,
     #[serde(rename = "ref", skip_serializing_if = "Option::is_none")]
@@ -251,6 +273,72 @@ impl VvakoClient {
             || {
                 let tid = task_id.clone();
                 async move { self.get_integrity_status(&tid).await }
+            },
+            Duration::from_secs(2),
+            Duration::from_secs(120),
+        )
+        .await
+    }
+
+    pub async fn create_provider_integrity_task(
+        &self,
+        provider: &str,
+        req: &ProviderIntegrityRequest,
+        idempotency_key: Option<&str>,
+    ) -> Result<Value, VvakoError> {
+        let path = format!("/{}/integrity/getToken", provider);
+        let body = serde_json::to_value(req).unwrap_or_default();
+        self.request(
+            reqwest::Method::POST,
+            &path,
+            None,
+            Some(&body),
+            idempotency_key,
+            false,
+        )
+        .await
+    }
+
+    pub async fn get_provider_integrity_status(
+        &self,
+        provider: &str,
+        id: &str,
+        session_id: &str,
+    ) -> Result<Value, VvakoError> {
+        let path = format!("/{}/integrity/getStatus", provider);
+        self.request(
+            reqwest::Method::GET,
+            &path,
+            Some(&[("id", id), ("registrarSessionId", session_id)]),
+            None,
+            None,
+            false,
+        )
+        .await
+    }
+
+    pub async fn solve_provider_integrity(
+        &self,
+        provider: &str,
+        req: &ProviderIntegrityRequest,
+        idempotency_key: Option<&str>,
+    ) -> Result<Value, VvakoError> {
+        let created = self
+            .create_provider_integrity_task(provider, req, idempotency_key)
+            .await?;
+        let task_id = created
+            .get("id")
+            .and_then(|v| v.as_str())
+            .unwrap_or("")
+            .to_string();
+        let prov = provider.to_string();
+        let sess = req.registrar_session_id.clone();
+        self.wait_for_task(
+            || {
+                let p = prov.clone();
+                let tid = task_id.clone();
+                let s = sess.clone();
+                async move { self.get_provider_integrity_status(&p, &tid, &s).await }
             },
             Duration::from_secs(2),
             Duration::from_secs(120),
