@@ -19,7 +19,7 @@ pub enum VvakoError {
     Timeout,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct IntegrityRequest {
     pub app_name: String,
@@ -39,7 +39,7 @@ pub struct IntegrityRequest {
     pub web_hook: Option<String>,
 }
 
-#[derive(Debug, Clone, Serialize)]
+#[derive(Debug, Clone, Default, Serialize)]
 #[serde(rename_all = "camelCase")]
 pub struct ProviderIntegrityRequest {
     pub registrar_session_id: String,
@@ -558,9 +558,11 @@ mod tests {
         let req = IntegrityRequest {
             app_name: "org.telegram.messenger".into(),
             nonce: "abc".into(),
+            request_hash: None,
             app_version_code: 50000,
             app_device: None,
             token_type: Some("std".into()),
+            android_sdk: Some(35),
             reference: None,
             web_hook: None,
         };
@@ -568,6 +570,27 @@ mod tests {
         assert_eq!(v["appName"], "org.telegram.messenger");
         assert_eq!(v["appVersionCode"], 50000);
         assert_eq!(v["type"], "std");
+        assert_eq!(v["androidSdk"], 35);
         assert!(v.get("appDevice").is_none());
+        assert!(v.get("requestHash").is_none());
+    }
+
+    #[test]
+    fn serializes_provider_integrity_request_camel_case() {
+        let req = ProviderIntegrityRequest {
+            registrar_session_id: "sess_1".into(),
+            app_name: "snapchat".into(),
+            app_version_code: 335872,
+            nonce: Some("abc".into()),
+            token_type: Some("classic".into()),
+            ..Default::default()
+        };
+        let v = serde_json::to_value(&req).unwrap();
+        assert_eq!(v["registrarSessionId"], "sess_1");
+        assert_eq!(v["appName"], "snapchat");
+        assert_eq!(v["appVersionCode"], 335872);
+        assert_eq!(v["nonce"], "abc");
+        assert_eq!(v["type"], "classic");
+        assert!(v.get("requestHash").is_none());
     }
 }

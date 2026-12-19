@@ -46,8 +46,8 @@ async fn main() -> Result<(), Box<dyn std::error::Error>> {
                 app_version_code: 50000,
                 app_device: Some("Android".into()),
                 token_type: Some("std".into()),
-                reference: None,
-                web_hook: None,
+                android_sdk: Some(35),
+                ..Default::default()
             },
             Some("idem-uuid-123"),
         )
